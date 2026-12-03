@@ -1,0 +1,9 @@
+sample:
+  description: ESP32 + MPU-6050 + DS3231, imprime IMU e RTC no serial
+  name: ESP tracker sensors
+tests:
+  app.esp_tracker.sensors:
+    tags: sensors
+    platform_allow:
+      - esp32_devkitc/esp32/procpu
+    build_only: true

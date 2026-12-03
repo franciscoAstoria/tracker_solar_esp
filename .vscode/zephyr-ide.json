@@ -1,0 +1,30 @@
+{
+  "projects": {
+    "led_strip": {
+      "relPath": "led_strip",
+      "name": "led_strip",
+      "buildConfigs": {
+        "build/esp32_devkitc/esp32/procpu": {
+          "relBoardSubDir": "espressif/esp32_devkitc",
+          "board": "esp32_devkitc/esp32/procpu",
+          "name": "build/esp32_devkitc/esp32/procpu",
+          "compilerOptimization": "debug",
+          "westBuildArgs": [],
+          "westBuildCMakeArgs": [
+            "-DCONFIG_DEBUG_OPTIMIZATIONS=y",
+            "-DCONFIG_DEBUG_THREAD_INFO=y"
+          ],
+          "confFiles": {
+            "config": [],
+            "overlay": []
+          }
+        }
+      },
+      "twisterConfigs": {},
+      "confFiles": {
+        "config": [],
+        "overlay": []
+      }
+    }
+  }
+}

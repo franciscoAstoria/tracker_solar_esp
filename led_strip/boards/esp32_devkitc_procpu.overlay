@@ -1,0 +1,86 @@
+/*
+ * ESP32 DevKit V1 (ESP32-WROOM-32) -> placa Zephyr: esp32_devkitc/esp32/procpu
+ *
+ * Ligacoes:
+ *   Barramento I2C0 (compartilhado):  SDA = GPIO21, SCL = GPIO22
+ *   DS3231 (RTC)      @ 0x68  (endereco fixo do chip)
+ *       SQW -> GPIO26 (onda quadrada de 1 Hz, usada como "tick" de 1 s)
+ *   MPU-6050 (IMU)    @ 0x69  (*** AD0 do MPU ligado em 3V3 ***)
+ *
+ *   Ponte H BTS7960 (IBT-2):
+ *       RPWM          -> GPIO25 (PWM 20 kHz, LEDC canal 0)
+ *       LPWM          -> GPIO27 (PWM 20 kHz, LEDC canal 1)
+ *       R_EN + L_EN   -> GPIO33 (os dois juntos; resistor 10k para GND)
+ *       VCC           -> 3V3 da ESP32 (logica da ponte em 3,3 V)
+ *       GND           -> GND da ESP32
+ *       R_IS / L_IS   -> NAO conectar (podem passar de 3,3 V)
+ *
+ * Por que 0x69? O MPU-6050 usa 0x68 por padrao (AD0 em GND), o mesmo
+ * endereco do DS3231. Com AD0 em 3V3 ele passa para 0x69 e os dois
+ * convivem no mesmo barramento.
+ */
+
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	aliases {
+		accel0 = &mpu6050;
+	};
+
+	zephyr,user {
+		/* DS3231 acessado diretamente via I2C pela aplicacao */
+		rtc-i2c-bus = <&i2c0>;
+		rtc-i2c-addr = <0x68>;
+		/* SQW e open-drain: ativo em nivel baixo, com pull-up */
+		rtc-sqw-gpios = <&gpio0 26 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+
+		/* Ponte H BTS7960: 20 kHz (inaudivel, dentro do limite do chip) */
+		pwms = <&ledc0 0 PWM_USEC(50) PWM_POLARITY_NORMAL>,
+		       <&ledc0 1 PWM_USEC(50) PWM_POLARITY_NORMAL>;
+		pwm-names = "rpwm", "lpwm";
+		/* R_EN e L_EN ligados juntos; pull-down mantem a ponte desligada no boot */
+		motor-en-gpios = <&gpio0 33 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>;
+	};
+};
+
+&i2c0 {
+	status = "okay";
+	/* 100 kHz: mais tolerante a jumpers longos em protoboard */
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	mpu6050: mpu6050@69 {
+		compatible = "invensense,mpu6050";
+		reg = <0x69>;
+		status = "okay";
+		accel-fs = <2>;    /* +/- 2 g */
+		gyro-fs = <250>;   /* +/- 250 graus/s */
+	};
+};
+
+&pinctrl {
+	ledc0_default: ledc0_default {
+		group1 {
+			pinmux = <LEDC_CH0_GPIO25>,
+				 <LEDC_CH1_GPIO27>;
+			output-enable;
+		};
+	};
+};
+
+&ledc0 {
+	pinctrl-0 = <&ledc0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	channel0@0 {
+		reg = <0x0>;
+		timer = <0>;
+	};
+
+	channel1@1 {
+		reg = <0x1>;
+		timer = <0>;
+	};
+};

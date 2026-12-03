@@ -1,0 +1,188 @@
+menu "ESP Tracker: MPU-6050 + DS3231"
+
+config APP_RTC_FORCE_SET_TIME
+	bool "Sempre gravar no DS3231 a data/hora da compilacao ao iniciar"
+	help
+	  Usado pelo build rtc_set (rtc_set.conf) para acertar o relogio.
+	  Depois de acertar, grave outro firmware: com esta opcao a hora
+	  volta para a da compilacao a cada reset.
+
+	  Sem esta opcao, se o DS3231 indicar que perdeu a hora (flag OSF),
+	  o programa avisa e nao move o motor.
+
+menu "Local e tracker solar"
+
+config APP_LATITUDE
+	string "Latitude do local (graus decimais, Sul negativo)"
+	default "-23.5505"
+	help
+	  Latitude da instalacao, ex.: "-23.5505" (Sao Paulo).
+
+config APP_LONGITUDE
+	string "Longitude do local (graus decimais, Oeste negativo)"
+	default "-46.6333"
+	help
+	  Longitude da instalacao, ex.: "-46.6333" (Sao Paulo).
+
+config APP_UTC_OFFSET_MIN
+	int "Fuso horario do RTC em minutos em relacao ao UTC"
+	default -180
+	range -720 840
+	help
+	  O DS3231 guarda a hora LOCAL (a do PC na compilacao). Informe o
+	  fuso dessa hora: Brasilia = -180 (UTC-3).
+
+config APP_TRACKER_AXIS_AZIMUTH
+	int "Direcao do eixo de rotacao do tracker (graus a partir do Norte)"
+	default 0
+	range 0 179
+	help
+	  0 = eixo Norte-Sul (o painel gira de Leste para Oeste ao longo
+	  do dia, caso mais comum). 90 = eixo Leste-Oeste.
+
+config APP_TRACKER_MAX_ANGLE
+	int "Limite mecanico do angulo do tracker (+/- graus)"
+	default 60
+	range 0 90
+
+config APP_TRACKER_INVERT_ROLL
+	bool "Inverter o sinal do roll medido"
+	help
+	  O angulo-alvo e positivo com o painel virado para o lado direito
+	  do eixo (Leste, para eixo N-S). Se, ao inclinar o painel para o
+	  Leste, o "medido" ficar negativo, habilite esta opcao.
+
+config APP_TRACKER_ANGLE_OFFSET_CDEG
+	int "Correcao de montagem do angulo medido (centesimos de grau)"
+	default 0
+	range -9000 9000
+	help
+	  Somada ao roll medido. Com o painel exatamente horizontal, se o
+	  "medido" marcar, por exemplo, +1,25, use -125.
+
+endmenu
+
+menu "Motor (ponte H BTS7960)"
+
+config APP_MOTOR_ENABLE
+	bool "Habilitar o controle do motor"
+	default y
+	help
+	  Desabilitado, o programa so mostra medido/alvo/erro, sem mover o
+	  motor (util para conferir tudo antes de ligar a bateria).
+
+config APP_MOTOR_INVERT
+	bool "Inverter o sentido do motor"
+	help
+	  Use se o teste do motor (motor_test.conf) indicar sentido invertido.
+	  Equivale a trocar os fios M+ e M- na ponte H.
+
+config APP_MOTOR_MIN_DUTY
+	int "Duty minimo ao mover (%)"
+	default 30
+	range 0 100
+	help
+	  Abaixo disso o motor de para-brisa costuma nao vencer o atrito.
+
+config APP_MOTOR_MAX_DUTY
+	int "Duty maximo ao mover (%)"
+	default 60
+	range 1 100
+	help
+	  Limita velocidade e corrente. Comece baixo enquanto o acoplamento
+	  mecanico nao estiver definido.
+
+config APP_MOTOR_KP_X10
+	int "Ganho proporcional (decimos de % de duty por grau de erro)"
+	default 100
+	range 0 1000
+	help
+	  100 = 10% de duty por grau de erro.
+
+config APP_MOTOR_RAMP_PCT_PER_S
+	int "Rampa de partida (% de duty por segundo)"
+	default 100
+	range 1 10000
+
+config APP_MOTOR_DEADBAND_START_CDEG
+	int "Zona morta para comecar a mover (centesimos de grau)"
+	default 200
+	range 10 2000
+	help
+	  200 = so move quando o erro passa de 2,00 graus.
+
+config APP_MOTOR_DEADBAND_STOP_CDEG
+	int "Zona morta para parar (centesimos de grau)"
+	default 50
+	range 5 2000
+	help
+	  50 = para quando o erro fica abaixo de 0,50 grau.
+
+config APP_MOTOR_CONTROL_PERIOD_MS
+	int "Periodo da malha de controle (ms)"
+	default 100
+	range 50 1000
+
+config APP_MOTOR_STALL_TIMEOUT_MS
+	int "Tempo sem movimento para declarar motor travado (ms)"
+	default 5000
+	range 500 60000
+
+config APP_MOTOR_STALL_MIN_CDEG
+	int "Movimento minimo que conta como 'andou' (centesimos de grau)"
+	default 50
+	range 5 1000
+
+config APP_MOTOR_MAX_MOVE_S
+	int "Duracao maxima de um movimento (s)"
+	default 120
+	range 5 3600
+
+config APP_MOTOR_TEST
+	bool "Modo de teste do motor"
+	help
+	  Gira o motor um pouco em cada sentido e mede o angulo com o MPU
+	  para conferir ligacao, sentido e velocidade.
+	  Compile com: "-DEXTRA_CONF_FILE=motor_test.conf"
+
+config APP_MOTOR_TEST_DUTY
+	int "Duty usado no teste do motor (%)"
+	default 40
+	range 1 100
+
+config APP_MOTOR_TEST_TIME_MS
+	int "Tempo de giro em cada sentido no teste (ms)"
+	default 1000
+	range 100 10000
+
+endmenu
+
+config APP_ACCEL_CALIB
+	bool "Modo de calibracao do acelerometro (6 posicoes)"
+	help
+	  Roda a calibracao guiada e salva o resultado na flash.
+	  Compile com: "-DEXTRA_CONF_FILE=calib.conf"
+
+config APP_MPU_ONLY
+	bool "Somente MPU-6050 (sem RTC)"
+	help
+	  Le e imprime apenas os dados do MPU-6050, sem acessar o DS3231.
+	  Compile com: "-DEXTRA_CONF_FILE=mpu_only.conf"
+
+config APP_MPU_PERIOD_MS
+	int "Intervalo entre leituras do MPU no modo somente MPU (ms)"
+	default 200
+	range 10 10000
+	depends on APP_MPU_ONLY
+
+config APP_MPU_TEST
+	bool "Modo de teste isolado do MPU-6050"
+	help
+	  Em vez da aplicacao normal, roda um diagnostico do MPU-6050 via
+	  I2C direto: deteccao, WHO_AM_I, escrita de registrador, auto-teste
+	  de fabrica e leitura continua com verificacoes de sanidade.
+	  Compile com: -DEXTRA_CONF_FILE=mpu_test.conf
+
+endmenu
+
+source "Kconfig.zephyr"
